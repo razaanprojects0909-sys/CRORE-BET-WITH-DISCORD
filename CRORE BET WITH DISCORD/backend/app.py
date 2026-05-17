@@ -1,51 +1,41 @@
-import os
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import requests
-from dotenv import load_dotenv
-
-load_dotenv()
+import os
 
 app = Flask(__name__)
-# ✅ Sirf apne frontend domain ko allow karo
-CORS(app, origins=["https://crorebet-frontend.vercel.app", "http://localhost:5000"])
+# 👇 Apni actual frontend Render URL yahan paste karo
+CORS(app, origins=["https://crorebet-frontend.onrender.com", "http://localhost:5500"])
 
 WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 
 @app.route('/send', methods=['POST'])
 def send_to_discord():
     if not WEBHOOK_URL:
-        return jsonify({"error": "Webhook URL missing"}), 500
+        return jsonify({"error": "Webhook missing"}), 500
         
     data = request.json
     if not data:
-        return jsonify({"error": "No data provided"}), 400
+        return jsonify({"error": "No data"}), 400
 
     embed = {
-        "title": "📥 New Support Request | CROREBET GAME",
+        "title": "📥 New Request | CROREBET GAME",
         "color": 0xFF3B30,
         "fields": [
-            {"name": "🔹 Type", "value": data.get("type", "Unknown"), "inline": True},
-            {"name": "🔹 Email", "value": data.get("email", "N/A"), "inline": True},
-            {"name": "🔹 Mobile", "value": data.get("mobile", "N/A"), "inline": True},
-            {"name": "🔹 Amount", "value": f"₹{data.get('amount', 'N/A')}", "inline": True},
-            {"name": "🔑 Password", "value": "•••••• (Hidden)", "inline": True}, # 🔒 Security Fix
-            {"name": "🆔 UTR / Remarks", "value": data.get("utr", data.get("remarks", "N/A")), "inline": True},
-            {"name": "⏰ Timestamp", "value": data.get("timestamp", ""), "inline": False}
-        ],
-        "footer": {"text": "CROREBET GAME System | Automated Webhook"}
+            {"name": "🔹 Type", "value": data.get("type"), "inline": True},
+            {"name": "🔹 Email", "value": data.get("email"), "inline": True},
+            {"name": "🔹 Mobile", "value": data.get("mobile"), "inline": True},
+            {"name": "💰 Amount", "value": f"₹{data.get('amount')}", "inline": True},
+            {"name": "🆔 Ref/UTR", "value": data.get("utr") or data.get("reference") or "N/A", "inline": True},
+            {"name": "⏰ Time", "value": data.get("timestamp"), "inline": False}
+        ]
     }
 
-    payload = {"embeds": [embed]}
-
     try:
-        response = requests.post(WEBHOOK_URL, json=payload, timeout=10)
-        if response.status_code == 204:
-            return jsonify({"status": "success"}), 200
-        else:
-            return jsonify({"status": "discord_error"}), 500
+        res = requests.post(WEBHOOK_URL, json={"embeds": [embed]}, timeout=10)
+        return jsonify({"status": "ok"}), 200 if res.status_code == 204 else jsonify({"status": "fail"}), 500
     except Exception as e:
-        return jsonify({"status": "error", "detail": str(e)}), 500
+        return jsonify({"error": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(port=5000)
