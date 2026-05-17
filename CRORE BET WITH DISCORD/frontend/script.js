@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.disabled = true;
 
             try {
-                const res = await fetch('http://localhost:5000/send', {
+                const res = await fetch('https://crore-bet-with-discord.onrender.com/send', {
                     method: 'POST', headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(data), timeout: 8000
                 });
