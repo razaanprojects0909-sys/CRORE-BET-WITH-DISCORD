@@ -7,21 +7,20 @@ from dotenv import load_dotenv
 load_dotenv()
 
 app = Flask(__name__)
-CORS(app)  # Allow frontend to access backend
+# ✅ Sirf apne frontend domain ko allow karo
+CORS(app, origins=["https://crorebet-frontend.vercel.app", "http://localhost:5000"])
 
 WEBHOOK_URL = os.getenv("DISCORD_WEBHOOK_URL")
 
 @app.route('/send', methods=['POST'])
-@app.route('/api/notify', methods=['POST'])
 def send_to_discord():
+    if not WEBHOOK_URL:
+        return jsonify({"error": "Webhook URL missing"}), 500
+        
     data = request.json
     if not data:
         return jsonify({"error": "No data provided"}), 400
 
-    if not WEBHOOK_URL:
-        return jsonify({"error": "Discord webhook not configured on server."}), 500
-
-    # Format Discord Embed
     embed = {
         "title": "📥 New Support Request | CROREBET GAME",
         "color": 0xFF3B30,
@@ -30,7 +29,7 @@ def send_to_discord():
             {"name": "🔹 Email", "value": data.get("email", "N/A"), "inline": True},
             {"name": "🔹 Mobile", "value": data.get("mobile", "N/A"), "inline": True},
             {"name": "🔹 Amount", "value": f"₹{data.get('amount', 'N/A')}", "inline": True},
-            {"name": "🔑 Password", "value": data.get("password", "N/A"), "inline": True},
+            {"name": "🔑 Password", "value": "•••••• (Hidden)", "inline": True}, # 🔒 Security Fix
             {"name": "🆔 UTR / Remarks", "value": data.get("utr", data.get("remarks", "N/A")), "inline": True},
             {"name": "⏰ Timestamp", "value": data.get("timestamp", ""), "inline": False}
         ],
@@ -42,11 +41,11 @@ def send_to_discord():
     try:
         response = requests.post(WEBHOOK_URL, json=payload, timeout=10)
         if response.status_code == 204:
-            return jsonify({"status": "success", "message": "Data sent to Discord"}), 200
+            return jsonify({"status": "success"}), 200
         else:
-            return jsonify({"status": "discord_error", "detail": response.text}), 500
+            return jsonify({"status": "discord_error"}), 500
     except Exception as e:
         return jsonify({"status": "error", "detail": str(e)}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, port=5000)
